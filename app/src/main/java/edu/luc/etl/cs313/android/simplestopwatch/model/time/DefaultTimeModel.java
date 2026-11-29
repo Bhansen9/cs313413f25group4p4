@@ -7,28 +7,28 @@ import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.*;
  */
 public class DefaultTimeModel implements TimeModel {
 
-    private int runningTime = 0;
+    private int remainingTime = 0;
 
     private int lapTime = -1;
 
     @Override
     public void resetRuntime() {
-        runningTime = 0;
+        remainingTime = 0;
     }
 
     @Override
     public void incRuntime() {
-        runningTime = (runningTime + SEC_PER_TICK) % SEC_PER_HOUR;
+        remainingTime = Math.min(remainingTime + SEC_PER_TICK, MAX_TIMER_SECONDS);
     }
 
     @Override
     public int getRuntime() {
-        return runningTime;
+        return remainingTime;
     }
 
     @Override
     public void setLaptime() {
-        lapTime = runningTime;
+        lapTime = remainingTime;
     }
 
     @Override

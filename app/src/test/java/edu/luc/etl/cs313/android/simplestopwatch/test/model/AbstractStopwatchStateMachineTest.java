@@ -1,8 +1,9 @@
 package edu.luc.etl.cs313.android.simplestopwatch.test.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.MAX_TIMER_SECONDS;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,54 +69,34 @@ public abstract class AbstractStopwatchStateMachineTest {
     }
 
     /**
-     * Verifies the following scenario: time is 0, press start, wait 5+ seconds,
-     * expect time 5.
+     * Verifies that button presses increment the timer without leaving the stopped state.
      */
     @Test
-    public void testScenarioRun() {
+    public void testScenarioIncrement() {
         assertTimeEquals(0);
         assertFalse(dependency.isStarted());
-        // directly invoke the button press event handler methods
+
         model.onStartStop();
-        assertTrue(dependency.isStarted());
-        onTickRepeat(5);
-        assertTimeEquals(5);
+        assertTimeEquals(1);
+        model.onStartStop();
+        assertTimeEquals(2);
+
+        assertEquals(R.string.STOPPED, dependency.getState());
+        assertFalse(dependency.isStarted());
     }
 
     /**
-     * Verifies the following scenario: time is 0, press start, wait 5+ seconds,
-     * expect time 5, press lap, wait 4 seconds, expect time 5, press start,
-     * expect time 5, press lap, expect time 9, press lap, expect time 0.
-     *
-     * @throws Throwable
+     * Verifies that repeated button presses cap the timer at 99.
      */
     @Test
-    public void testScenarioRunLapReset() {
-        assertTimeEquals(0);
-        assertFalse(dependency.isStarted());
-        // directly invoke the button press event handler methods
-        model.onStartStop();
-        assertEquals(R.string.RUNNING, dependency.getState());
-        assertTrue(dependency.isStarted());
-        onTickRepeat(5);
-        assertTimeEquals(5);
-        model.onLapReset();
-        assertEquals(R.string.LAP_RUNNING, dependency.getState());
-        assertTrue(dependency.isStarted());
-        onTickRepeat(4);
-        assertTimeEquals(5);
-        model.onStartStop();
-        assertEquals(R.string.LAP_STOPPED, dependency.getState());
-        assertFalse(dependency.isStarted());
-        assertTimeEquals(5);
-        model.onLapReset();
+    public void testScenarioIncrementCapsAt99() {
+        for (var i = 0; i < MAX_TIMER_SECONDS + 10; i++) {
+            model.onStartStop();
+        }
+
+        assertTimeEquals(MAX_TIMER_SECONDS);
         assertEquals(R.string.STOPPED, dependency.getState());
         assertFalse(dependency.isStarted());
-        assertTimeEquals(9);
-        model.onLapReset();
-        assertEquals(R.string.STOPPED, dependency.getState());
-        assertFalse(dependency.isStarted());
-        assertTimeEquals(0);
     }
 
     /**
@@ -196,7 +177,7 @@ class UnifiedMockDependency implements TimeModel, ClockModel, StopwatchModelList
 
     @Override
     public void incRuntime() {
-        runningTime++;
+        runningTime = Math.min(runningTime + 1, MAX_TIMER_SECONDS);
     }
 
     @Override

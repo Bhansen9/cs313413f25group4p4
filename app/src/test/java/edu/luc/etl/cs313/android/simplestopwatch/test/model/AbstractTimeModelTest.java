@@ -1,7 +1,6 @@
 package edu.luc.etl.cs313.android.simplestopwatch.test.model;
 
-import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.SEC_PER_HOUR;
-import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.SEC_PER_MIN;
+import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.MAX_TIMER_SECONDS;
 import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.SEC_PER_TICK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,21 +47,20 @@ public abstract class AbstractTimeModelTest {
         final var rt = model.getRuntime();
         final var lt = model.getLaptime();
         model.incRuntime();
-        assertEquals((rt + SEC_PER_TICK) % SEC_PER_MIN, model.getRuntime());
+        assertEquals(rt + SEC_PER_TICK, model.getRuntime());
         assertEquals(lt, model.getLaptime());
     }
 
     /**
-     * Verifies that runtime turns over correctly.
+     * Verifies that remaining time stops at 99 seconds.
      */
     @Test
     public void testIncrementRuntimeMany() {
-        final int rt = model.getRuntime();
         final int lt = model.getLaptime();
-        for (int i = 0; i < SEC_PER_HOUR; i ++) {
+        for (int i = 0; i < MAX_TIMER_SECONDS + 10; i ++) {
             model.incRuntime();
         }
-        assertEquals(rt, model.getRuntime());
+        assertEquals(MAX_TIMER_SECONDS, model.getRuntime());
         assertEquals(lt, model.getLaptime());
     }
 
