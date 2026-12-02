@@ -9,8 +9,6 @@ public class DefaultTimeModel implements TimeModel {
 
     private int remainingTime = 0;
 
-    private int lapTime = -1;
-
     private int idleTime = 0;
 
     @Override
@@ -35,16 +33,6 @@ public class DefaultTimeModel implements TimeModel {
     @Override
     public int getRuntime() {
         return remainingTime;
-    }
-
-    @Override
-    public void setLaptime() {
-        lapTime = remainingTime;
-    }
-
-    @Override
-    public int getLaptime() {
-        return lapTime;
     }
 
     @Override

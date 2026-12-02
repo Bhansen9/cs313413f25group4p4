@@ -2,9 +2,10 @@ package edu.luc.etl.cs313.android.simplestopwatch.model.state;
 
 import edu.luc.etl.cs313.android.simplestopwatch.R;
 
-class LapRunningState implements StopwatchState {
+/*Time ran out; beeps once per tick until the button is pressed*/
+class AlarmingState implements StopwatchState {
 
-    public LapRunningState(final StopwatchSMStateView sm) {
+    public AlarmingState(final StopwatchSMStateView sm) {
         this.sm = sm;
     }
 
@@ -13,28 +14,22 @@ class LapRunningState implements StopwatchState {
     @Override
     public void onStartStop() {
         sm.actionStop();
-        sm.toLapStoppedState();
-    }
-
-    @Override
-    public void onLapReset() {
-        sm.toRunningState();
-        sm.actionUpdateView();
+        sm.actionReset();
+        sm.toStoppedState();
     }
 
     @Override
     public void onTick() {
-        sm.actionInc();
-        sm.toLapRunningState();
+        sm.actionBeep();
     }
 
     @Override
     public void updateView() {
-        sm.updateUILaptime();
+        sm.updateUIRuntime();
     }
 
     @Override
     public int getId() {
-        return R.string.LAP_RUNNING;
+        return R.string.ALARMING;
     }
 }

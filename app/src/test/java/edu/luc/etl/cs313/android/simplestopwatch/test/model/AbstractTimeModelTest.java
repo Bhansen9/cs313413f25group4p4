@@ -31,12 +31,11 @@ public abstract class AbstractTimeModelTest {
     }
 
     /**
-     * Verifies that runtime and laptime are initially 0 or less.
+     * Verifies that runtime is initially 0 or less.
      */
     @Test
     public void testPreconditions() {
         assertEquals(0, model.getRuntime());
-        assertTrue(model.getLaptime() <= 0);
     }
 
     /**
@@ -45,10 +44,8 @@ public abstract class AbstractTimeModelTest {
     @Test
     public void testIncrementRuntimeOne() {
         final var rt = model.getRuntime();
-        final var lt = model.getLaptime();
         model.incRuntime();
         assertEquals(rt + SEC_PER_TICK, model.getRuntime());
-        assertEquals(lt, model.getLaptime());
     }
 
     /**
@@ -56,32 +53,10 @@ public abstract class AbstractTimeModelTest {
      */
     @Test
     public void testIncrementRuntimeMany() {
-        final int lt = model.getLaptime();
         for (int i = 0; i < MAX_TIMER_SECONDS + 10; i ++) {
             model.incRuntime();
         }
         assertEquals(MAX_TIMER_SECONDS, model.getRuntime());
-        assertEquals(lt, model.getLaptime());
     }
 
-    /**
-     * Verifies that laptime works correctly.
-     */
-    @Test
-    public void testLaptime() {
-        final var rt = model.getRuntime();
-        final var lt = model.getLaptime();
-        for (var i = 0; i < 5; i ++) {
-            model.incRuntime();
-        }
-        assertEquals(rt + 5, model.getRuntime());
-        assertEquals(lt, model.getLaptime());
-        model.setLaptime();
-        assertEquals(rt + 5, model.getLaptime());
-        for (var i = 0; i < 5; i ++) {
-            model.incRuntime();
-        }
-        assertEquals(rt + 10, model.getRuntime());
-        assertEquals(rt + 5, model.getLaptime());
-    }
 }

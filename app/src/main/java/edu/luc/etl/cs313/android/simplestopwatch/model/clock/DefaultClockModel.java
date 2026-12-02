@@ -23,6 +23,7 @@ public class DefaultClockModel implements ClockModel {
 
     @Override
     public void start() {
+        stop();
         timer = new Timer();
 
         // The clock model runs onTick every 1000 milliseconds
@@ -36,6 +37,7 @@ public class DefaultClockModel implements ClockModel {
 
     @Override
     public void stop() {
-        timer.cancel();
+        // safe to call even if the clock was never started
+        if (timer != null) { timer.cancel(); timer = null; }
     }
 }

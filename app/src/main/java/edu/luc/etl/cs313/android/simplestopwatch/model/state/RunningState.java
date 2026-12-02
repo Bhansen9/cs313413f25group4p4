@@ -13,19 +13,15 @@ class RunningState implements StopwatchState {
     @Override
     public void onStartStop() {
         sm.actionStop();
+        sm.actionReset();
         sm.toStoppedState();
     }
 
     @Override
-    public void onLapReset() {
-        sm.actionLap();
-        sm.toLapRunningState();
-    }
-
-    @Override
     public void onTick() {
-        sm.actionInc();
-        sm.toRunningState();
+        sm.actionDec();
+        // keep the clock running, the alarm beeps once per tick
+        if (sm.isTimeZero()) { sm.actionBeep(); sm.toAlarmingState(); }
     }
 
     @Override

@@ -3,6 +3,7 @@ package edu.luc.etl.cs313.android.simplestopwatch.test.model;
 import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.SEC_PER_TICK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.MAX_TIMER_SECONDS;
 
@@ -82,22 +83,97 @@ public abstract class AbstractStopwatchStateMachineTest {
         model.onStartStop();
         assertTimeEquals(2);
 
-        assertEquals(R.string.STOPPED, dependency.getState());
-        assertFalse(dependency.isStarted());
+        assertEquals(R.string.WAITING, dependency.getState());
+        assertTrue(dependency.isStarted());
     }
 
     /**
-     * Verifies that repeated button presses cap the timer at 99.
+     * Verifies that reaching 99 beeps once and starts the timer running.
      */
     @Test
-    public void testScenarioIncrementCapsAt99() {
-        for (var i = 0; i < MAX_TIMER_SECONDS + 10; i++) {
+    public void testScenarioMaxStartsRunning() {
+        for (var i = 0; i < MAX_TIMER_SECONDS; i++) {
             model.onStartStop();
         }
 
         assertTimeEquals(MAX_TIMER_SECONDS);
+        assertEquals(R.string.RUNNING, dependency.getState());
+        assertTrue(dependency.isStarted());
+        assertEquals(1, dependency.getBeepCount());
+    }
+
+    /**
+     * Verifies that a button press, waiting 2 seconds results in no beeps, but waiting a full 3 seconds results in 1 beep.
+     */
+    @Test
+    public void testScenarioTimeout() {
+        model.onStartStop();
+        onTickRepeat(2);
+        assertEquals(R.string.WAITING, dependency.getState());
+        assertEquals(0, dependency.getBeepCount());
+
+        onTickRepeat(1);
+        assertEquals(R.string.RUNNING, dependency.getState());
+        assertEquals(1, dependency.getBeepCount());
+    }
+
+    /**
+     * Verifies that a button press, waiting 2 seconds, another button press, waiting another 2 seconds results in staying in the waiting state.
+     */
+    @Test
+    public void testScenarioPressResetsTimeout() {
+        model.onStartStop();
+        onTickRepeat(2);
+        model.onStartStop();
+        onTickRepeat(2);
+
+        assertEquals(R.string.WAITING, dependency.getState());
+    }
+
+    /**
+     * Verifies that pressing the button while running cancels the timer: back to Stopped with time 0 and the clock off.
+     */
+    @Test
+    public void testScenarioCancel() {
+        model.onStartStop();
+        model.onStartStop();
+        onTickRepeat(3);
+        assertEquals(R.string.RUNNING, dependency.getState());
+        assertTimeEquals(2);
+
+        model.onStartStop();
         assertEquals(R.string.STOPPED, dependency.getState());
+        assertTimeEquals(0);
         assertFalse(dependency.isStarted());
+    }
+
+    /**
+     * Verifies that running time down to zero results in alarming; 5 more ticks result in 5 more beeps; Press results in Stopped state.
+     */
+    @Test
+    public void testScenarioAlarm() {
+        model.onStartStop();
+        model.onStartStop();
+        assertEquals(R.string.WAITING, dependency.getState());
+
+        onTickRepeat(3);
+        assertEquals(R.string.RUNNING, dependency.getState());
+        assertEquals(1, dependency.getBeepCount());
+        assertTimeEquals(2);
+
+        onTickRepeat(2);
+        assertEquals(R.string.ALARMING, dependency.getState());
+        assertTimeEquals(0);
+        assertEquals(2, dependency.getBeepCount());
+
+        onTickRepeat(5);
+        assertEquals(7, dependency.getBeepCount());
+
+        model.onStartStop();
+        assertEquals(R.string.STOPPED, dependency.getState());
+        assertEquals(7, dependency.getBeepCount());
+        assertFalse(dependency.isStarted());
+        assertTimeEquals(0);
     }
 
     /**
@@ -128,9 +204,9 @@ public abstract class AbstractStopwatchStateMachineTest {
  */
 class UnifiedMockDependency implements TimeModel, ClockModel, StopwatchModelListener {
 
-    private int timeValue = -1, stateId = -1;
+    private int timeValue = -1, stateId = -1, beepCount = 0;
 
-    private int runningTime = 0, lapTime = -1;
+    private int runningTime = 0;
 
     private int idleTime = 0;
 
@@ -143,6 +219,8 @@ class UnifiedMockDependency implements TimeModel, ClockModel, StopwatchModelList
     public int getState() {
         return stateId;
     }
+
+    public int getBeepCount() { return beepCount; }
 
     public boolean isStarted() {
         return started;
@@ -192,16 +270,6 @@ class UnifiedMockDependency implements TimeModel, ClockModel, StopwatchModelList
     }
 
     @Override
-    public void setLaptime() {
-        lapTime = runningTime;
-    }
-
-    @Override
-    public int getLaptime() {
-        return lapTime;
-    }
-
-    @Override
     public int getIdletime() { return idleTime; }
 
     @Override
@@ -209,4 +277,7 @@ class UnifiedMockDependency implements TimeModel, ClockModel, StopwatchModelList
 
     @Override
     public void incIdletime() { idleTime++; }
+
+    @Override
+    public void onBeep() { beepCount++; }
 }
