@@ -1,5 +1,6 @@
 package edu.luc.etl.cs313.android.simplestopwatch.test.model;
 
+import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.SEC_PER_TICK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -131,6 +132,8 @@ class UnifiedMockDependency implements TimeModel, ClockModel, StopwatchModelList
 
     private int runningTime = 0, lapTime = -1;
 
+    private int idleTime = 0;
+
     private boolean started = false;
 
     public int getTime() {
@@ -181,6 +184,9 @@ class UnifiedMockDependency implements TimeModel, ClockModel, StopwatchModelList
     }
 
     @Override
+    public void decRuntime() { runningTime = Math.max(runningTime - 1, 0); }
+
+    @Override
     public int getRuntime() {
         return runningTime;
     }
@@ -194,4 +200,13 @@ class UnifiedMockDependency implements TimeModel, ClockModel, StopwatchModelList
     public int getLaptime() {
         return lapTime;
     }
+
+    @Override
+    public int getIdletime() { return idleTime; }
+
+    @Override
+    public void resetIdletime() { idleTime = 0; }
+
+    @Override
+    public void incIdletime() { idleTime++; }
 }

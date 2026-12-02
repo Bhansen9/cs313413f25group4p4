@@ -12,4 +12,8 @@ public interface TimeModel {
     int getRuntime();
     void setLaptime();
     int getLaptime();
+    void decRuntime();
+    void resetIdletime();
+    void incIdletime();
+    int getIdletime();
 }
