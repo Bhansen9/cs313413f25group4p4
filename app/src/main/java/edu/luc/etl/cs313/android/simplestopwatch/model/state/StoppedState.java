@@ -12,18 +12,15 @@ class StoppedState implements StopwatchState {
 
     @Override
     public void onStartStop() {
+        sm.actionResetIdle();
         sm.actionInc();
-    }
-
-    @Override
-    public void onLapReset() {
-        sm.actionReset();
-        sm.toStoppedState();
+        sm.actionStart();
+        sm.toWaitingState();
     }
 
     @Override
     public void onTick() {
-        throw new UnsupportedOperationException("onTick");
+    // clock is off in this state
     }
 
     @Override

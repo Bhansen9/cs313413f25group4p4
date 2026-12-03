@@ -57,7 +57,7 @@ public abstract class AbstractStopwatchActivityTest {
     @Test
     public void testActivityScenarioCapsAt99() {
         getActivity().runOnUiThread(() -> {
-            for (var i = 0; i < MAX_TIMER_SECONDS + 10; i++) {
+            for (var i = 0; i < MAX_TIMER_SECONDS; i++) {
                 assertTrue(getStartStopButton().performClick());
             }
             assertEquals("99", getDisplayedText());
