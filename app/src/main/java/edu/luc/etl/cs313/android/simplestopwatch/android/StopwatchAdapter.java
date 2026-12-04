@@ -1,6 +1,8 @@
 package edu.luc.etl.cs313.android.simplestopwatch.android;
 
 import android.app.Activity;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.View;
@@ -21,6 +23,10 @@ import edu.luc.etl.cs313.android.simplestopwatch.model.StopwatchModelFacade;
 public class StopwatchAdapter extends Activity implements StopwatchModelListener {
 
     private static String TAG = "stopwatch-android-activity";
+    private static final int BEEP_DURATION_MILLIS = 200;
+
+    private ToneGenerator toneGenerator;
+    private boolean audioReleased;
 
     /**
      * The state-based dynamic model.
@@ -79,8 +85,25 @@ public class StopwatchAdapter extends Activity implements StopwatchModelListener
     }
 
     @Override
-    public void onBeep() {
-        //TODO: play notification sound
+    public synchronized void onBeep() {
+        if (audioReleased) {
+            return;
+        }
+        if (toneGenerator == null) {
+            toneGenerator =
+                    new ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME);
+        }
+        toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, BEEP_DURATION_MILLIS);
+    }
+
+    @Override
+    protected synchronized void onDestroy() {
+        audioReleased = true;
+        if (toneGenerator != null) {
+            toneGenerator.release();
+            toneGenerator = null;
+        }
+        super.onDestroy();
     }
 
     // forward event listener methods to the model
