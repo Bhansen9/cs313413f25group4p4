@@ -7,12 +7,21 @@ import edu.luc.etl.cs313.android.simplestopwatch.model.time.TimeModel;
 import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.*;
 
 /**
- * An implementation of the state machine for the stopwatch.
+ * State-pattern implementation of the countdown timer's dynamic behavior.
+ * Receives {@link TimeModel} and {@link ClockModel} via constructor dependency injection
+ * (no static mutable state) and coordinates transitions among {@link StoppedState},
+ * {@link WaitingState}, {@link RunningState}, and {@link AlarmingState}.
  *
  * @author laufer
  */
 public class DefaultStopwatchStateMachine implements StopwatchStateMachine {
 
+    /**
+     * Constructs the state machine with its injected passive time model and active clock model.
+     *
+     * @param timeModel  tracks remaining seconds and idle-timeout seconds
+     * @param clockModel emits periodic 1-second tick events
+     */
     public DefaultStopwatchStateMachine(final TimeModel timeModel, final ClockModel clockModel) {
         this.timeModel = timeModel;
         this.clockModel = clockModel;
@@ -23,7 +32,7 @@ public class DefaultStopwatchStateMachine implements StopwatchStateMachine {
     private final ClockModel clockModel;
 
     /**
-     * The internal state of this adapter component. Required for the State pattern.
+     * The current behavioral state in the State design pattern.
      */
     private StopwatchState state;
 
@@ -39,15 +48,15 @@ public class DefaultStopwatchStateMachine implements StopwatchStateMachine {
         this.listener = listener;
     }
 
-    // forward event uiUpdateListener methods to the current state
-    // these must be synchronized because events can come from the
-    // UI thread or the timer thread
+    // Forward input events to the current state.
+    // Synchronized because onStartStop() arrives on the Android UI thread while
+    // onTick() arrives asynchronously from the background java.util.Timer thread.
     @Override public synchronized void onStartStop() { state.onStartStop(); }
     @Override public synchronized void onTick()      { state.onTick(); }
 
     @Override public void updateUIRuntime() { listener.onTimeUpdate(timeModel.getRuntime()); }
 
-    // known states
+    // Reusable state instances wired to this state machine via StopwatchSMStateView.
     private final StopwatchState STOPPED     = new StoppedState(this);
     private final StopwatchState RUNNING     = new RunningState(this);
     private final StopwatchState WAITING = new WaitingState(this);
@@ -72,7 +81,7 @@ public class DefaultStopwatchStateMachine implements StopwatchStateMachine {
     @Override public void actionResetIdle() {timeModel.resetIdletime(); actionUpdateView();}
     @Override public void actionIncIdle() {timeModel.incIdletime(); actionUpdateView();}
 
-    // guards
+    // Time-dependent guards evaluated against the injected TimeModel.
     @Override public boolean isTimeAtMax() { return timeModel.getRuntime() >= MAX_TIMER_SECONDS; }
     @Override public boolean isTimeZero() { return timeModel.getRuntime() == 0; }
     @Override public boolean isIdleTimeout() { return timeModel.getIdletime() >= IDLE_TIMEOUT_SECONDS; }

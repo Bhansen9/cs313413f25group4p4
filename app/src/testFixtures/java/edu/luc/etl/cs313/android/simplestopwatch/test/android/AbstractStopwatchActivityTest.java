@@ -14,12 +14,10 @@ import edu.luc.etl.cs313.android.simplestopwatch.android.StopwatchAdapter;
 import static edu.luc.etl.cs313.android.simplestopwatch.common.Constants.MAX_TIMER_SECONDS;
 
 /**
- * Abstract GUI-level test superclass of several essential stopwatch scenarios.
+ * Abstract GUI-level test superclass of essential Android timer scenarios.
+ * Executed by both Robolectric unit tests and Android instrumentation tests.
  *
  * @author laufer
- *
- * TODO move this and the other tests to src/test once Android Studio supports
- * non-instrumentation unit tests properly.
  */
 public abstract class AbstractStopwatchActivityTest {
 
@@ -31,14 +29,17 @@ public abstract class AbstractStopwatchActivityTest {
         assertNotNull("activity should be launched successfully", getActivity());
     }
 
-    /** Verifies that the timer initially displays 00. */
+    /** Verifies that the timer initially displays 00 in the Stopped state. */
     @Test
     public void testActivityScenarioInit() {
-        getActivity().runOnUiThread(() -> assertEquals("00", getDisplayedText()));
+        getActivity().runOnUiThread(() -> {
+            assertEquals("00", getDisplayedText());
+            assertEquals(getActivity().getString(R.string.STOPPED), getStateText());
+        });
     }
 
     /**
-     * Verifies the sequence 00 -> 01 -> 02 using the existing button.
+     * Verifies the sequence 00 -> 01 -> 02 using the single multi-function button.
      */
     @Test
     public void testActivityScenarioIncrement() {
@@ -46,13 +47,15 @@ public abstract class AbstractStopwatchActivityTest {
             assertEquals("00", getDisplayedText());
             assertTrue(getStartStopButton().performClick());
             assertEquals("01", getDisplayedText());
+            assertEquals(getActivity().getString(R.string.WAITING), getStateText());
             assertTrue(getStartStopButton().performClick());
             assertEquals("02", getDisplayedText());
+            assertEquals(getActivity().getString(R.string.WAITING), getStateText());
         });
     }
 
     /**
-     * Verifies that the displayed value caps at 99.
+     * Verifies that the displayed value caps at 99 and immediately enters Running.
      */
     @Test
     public void testActivityScenarioCapsAt99() {
@@ -61,6 +64,28 @@ public abstract class AbstractStopwatchActivityTest {
                 assertTrue(getStartStopButton().performClick());
             }
             assertEquals("99", getDisplayedText());
+            assertEquals(getActivity().getString(R.string.RUNNING), getStateText());
+        });
+    }
+
+    /**
+     * Verifies full UI state progression: Stopped -> Waiting -> Running (at 99) ->
+     * Stopped (canceled back to 00 on next button press).
+     */
+    @Test
+    public void testActivityScenarioCancelFromRunning() {
+        getActivity().runOnUiThread(() -> {
+            assertEquals("00", getDisplayedText());
+            assertEquals(getActivity().getString(R.string.STOPPED), getStateText());
+            for (var i = 0; i < MAX_TIMER_SECONDS; i++) {
+                assertTrue(getStartStopButton().performClick());
+            }
+            assertEquals("99", getDisplayedText());
+            assertEquals(getActivity().getString(R.string.RUNNING), getStateText());
+            // Pressing the button while running cancels and resets to 00 in Stopped.
+            assertTrue(getStartStopButton().performClick());
+            assertEquals("00", getDisplayedText());
+            assertEquals(getActivity().getString(R.string.STOPPED), getStateText());
         });
     }
 
@@ -71,6 +96,11 @@ public abstract class AbstractStopwatchActivityTest {
     protected String getDisplayedText() {
         final TextView seconds = getActivity().findViewById(R.id.seconds);
         return seconds.getText().toString();
+    }
+
+    protected String getStateText() {
+        final TextView stateName = getActivity().findViewById(R.id.stateName);
+        return stateName.getText().toString();
     }
 
     protected Button getStartStopButton() {

@@ -16,7 +16,9 @@ import edu.luc.etl.cs313.android.simplestopwatch.model.ConcreteStopwatchModelFac
 import edu.luc.etl.cs313.android.simplestopwatch.model.StopwatchModelFacade;
 
 /**
- * A thin adapter component for the stopwatch.
+ * Thin Android {@link Activity} adapter in the Model-View-Adapter (MVA) architecture.
+ * Translates UI button clicks into model calls, marshals model updates onto the UI thread,
+ * and owns Android audio playback ({@link ToneGenerator}) for timer beeps.
  *
  * @author laufer
  */
@@ -29,10 +31,15 @@ public class StopwatchAdapter extends Activity implements StopwatchModelListener
     private boolean audioReleased;
 
     /**
-     * The state-based dynamic model.
+     * The state-based dynamic model facade.
      */
     private StopwatchModelFacade model;
 
+    /**
+     * Injects the timer model facade (also supports test substitution if needed).
+     *
+     * @param model timer model facade instance
+     */
     protected void setModel(final StopwatchModelFacade model) {
         this.model = model;
     }
@@ -60,9 +67,11 @@ public class StopwatchAdapter extends Activity implements StopwatchModelListener
         model.start();
     }
 
-    // TODO remaining lifecycle methods
-
-    /** Updates the two-digit remaining-seconds display. */
+    /**
+     * Updates the two-digit remaining-seconds display on the Android UI thread.
+     *
+     * @param time remaining time in seconds
+     */
     public void onTimeUpdate(final int time) {
         // UI adapter responsibility to schedule incoming events on UI thread
         runOnUiThread(() -> {
@@ -73,8 +82,9 @@ public class StopwatchAdapter extends Activity implements StopwatchModelListener
     }
 
     /**
-     * Updates the state name in the UI.
-     * @param stateId
+     * Updates the displayed state label on the Android UI thread.
+     *
+     * @param stateId string resource ID for the active state name
      */
     public void onStateUpdate(final int stateId) {
         // UI adapter responsibility to schedule incoming events on UI thread
@@ -84,6 +94,11 @@ public class StopwatchAdapter extends Activity implements StopwatchModelListener
         });
     }
 
+    /**
+     * Plays a short alarm-stream beep tone on demand.
+     * Synchronized with {@link #onDestroy()} to prevent using a released {@link ToneGenerator}
+     * when background timer ticks race with Activity teardown.
+     */
     @Override
     public synchronized void onBeep() {
         if (audioReleased) {
@@ -98,6 +113,7 @@ public class StopwatchAdapter extends Activity implements StopwatchModelListener
 
     @Override
     protected synchronized void onDestroy() {
+        // Release native audio resources cleanly when the Activity is destroyed.
         audioReleased = true;
         if (toneGenerator != null) {
             toneGenerator.release();
@@ -106,7 +122,11 @@ public class StopwatchAdapter extends Activity implements StopwatchModelListener
         super.onDestroy();
     }
 
-    // forward event listener methods to the model
+    /**
+     * Forwards multi-function button click events from the XML layout to the model.
+     *
+     * @param view clicked button view
+     */
     public void onStartStop(final View view) {
         model.onStartStop();
     }
